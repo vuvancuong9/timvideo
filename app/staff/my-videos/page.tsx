@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { fetchSubmissions } from "@/lib/video-intake/queries";
+import { fetchSubmissionList } from "@/lib/video-intake/queries";
 import { SubmissionTable } from "@/components/video-intake/SubmissionTable";
 import { EmptyState, PageHeader } from "@/components/ui";
 
@@ -12,7 +12,7 @@ export default async function MyVideosPage() {
   const supabase = await createSupabaseServerClient();
   // RLS vẫn chặn video người khác; lọc created_by để Postgres dùng index
   // (created_by, created_at) thay vì quét cả bảng rồi mới lọc.
-  const { rows, count } = await fetchSubmissions(supabase, {
+  const { rows, count } = await fetchSubmissionList(supabase, {
     limit: 500,
     created_by: session.userId,
   });

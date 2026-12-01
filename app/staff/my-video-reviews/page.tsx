@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
-  fetchSubmissions,
+  fetchSubmissionList,
   fetchLatestDecisionsMap,
 } from "@/lib/video-intake/queries";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function MyVideoReviewsPage() {
   const session = await requireRole(["staff"]);
   const supabase = await createSupabaseServerClient();
-  const { rows } = await fetchSubmissions(supabase, {
+  const { rows } = await fetchSubmissionList(supabase, {
     limit: 500,
     created_by: session.userId,
   });

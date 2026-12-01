@@ -6,7 +6,7 @@ import {
   SUBMISSION_STATUS_LABELS,
   STATUS_COLORS,
 } from "@/lib/video-intake/labels";
-import type { SubmissionWithRelations } from "@/lib/video-intake/queries";
+import type { SubmissionListRow } from "@/lib/video-intake/queries";
 
 export type SubmissionTableColumns = {
   employee?: boolean;
@@ -19,7 +19,7 @@ export function SubmissionTable({
   show = {},
   reviewHrefBase,
 }: {
-  rows: SubmissionWithRelations[];
+  rows: SubmissionListRow[];
   show?: SubmissionTableColumns;
   /** nếu set, cột "Sản phẩm" link tới `${base}/${id}` (trang review). */
   reviewHrefBase?: string;

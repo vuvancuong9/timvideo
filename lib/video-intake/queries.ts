@@ -48,13 +48,63 @@ const SELECT_WITH_RELATIONS = `
   affiliate:affiliate_accounts(id,code,name)
 `;
 
+/**
+ * Chỉ các cột bảng danh sách (SubmissionTable / trang chấm điểm) cần. Trang
+ * "Video của tôi" tải 500 dòng mỗi lần mở; `*` kéo theo attachments, URL gốc,
+ * hash... làm phản hồi to gấp ~3 lần.
+ */
+const SELECT_LIST = `
+  id,created_at,product_name,shopee_product_url,product_price,
+  commission_percent,estimated_commission,source_type,status,short_link,
+  drive_web_url,
+  creator:profiles!video_submissions_created_by_fkey(id,full_name,email),
+  category:product_categories(id,name),
+  affiliate:affiliate_accounts(id,code,name)
+`;
+
+export type SubmissionListRow = Pick<
+  SubmissionWithRelations,
+  | "id"
+  | "created_at"
+  | "product_name"
+  | "shopee_product_url"
+  | "product_price"
+  | "commission_percent"
+  | "estimated_commission"
+  | "source_type"
+  | "status"
+  | "short_link"
+  | "drive_web_url"
+  | "creator"
+  | "category"
+  | "affiliate"
+>;
+
 export async function fetchSubmissions(
   supabase: Db,
   f: SubmissionFilters = {},
 ): Promise<{ rows: SubmissionWithRelations[]; count: number }> {
+  const { rows, count } = await querySubmissions(supabase, SELECT_WITH_RELATIONS, f);
+  return { rows: rows as SubmissionWithRelations[], count };
+}
+
+/** Như fetchSubmissions nhưng chỉ lấy cột hiển thị trong bảng danh sách. */
+export async function fetchSubmissionList(
+  supabase: Db,
+  f: SubmissionFilters = {},
+): Promise<{ rows: SubmissionListRow[]; count: number }> {
+  const { rows, count } = await querySubmissions(supabase, SELECT_LIST, f);
+  return { rows: rows as SubmissionListRow[], count };
+}
+
+async function querySubmissions(
+  supabase: Db,
+  select: string,
+  f: SubmissionFilters,
+): Promise<{ rows: unknown[]; count: number }> {
   let query = supabase
     .from("video_submissions")
-    .select(SELECT_WITH_RELATIONS, { count: "exact" })
+    .select(select, { count: "exact" })
     .order("created_at", { ascending: false });
 
   if (f.status) query = query.eq("status", f.status);
@@ -81,10 +131,7 @@ export async function fetchSubmissions(
 
   const { data, error, count } = await query;
   if (error) throw error;
-  return {
-    rows: (data ?? []) as unknown as SubmissionWithRelations[],
-    count: count ?? 0,
-  };
+  return { rows: (data ?? []) as unknown[], count: count ?? 0 };
 }
 
 export async function fetchSubmissionById(
