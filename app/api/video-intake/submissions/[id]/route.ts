@@ -7,6 +7,7 @@ import {
 } from "@/lib/auth/role-guard";
 import { writeAuditLog } from "@/lib/audit";
 import { ApiError, handleApiError, jsonOk, readJson } from "@/lib/http";
+import { MAX_COMMISSION_PERCENT } from "@/lib/video-intake/labels";
 import type { Database } from "@/lib/database.types";
 
 export const dynamic = "force-dynamic";
@@ -92,7 +93,14 @@ export async function PATCH(
       update.product_price = Number(update.product_price);
     }
     if (update.commission_percent !== undefined) {
-      update.commission_percent = Number(update.commission_percent);
+      const pct = Number(update.commission_percent);
+      if (!Number.isFinite(pct) || pct < 0 || pct > MAX_COMMISSION_PERCENT) {
+        throw new ApiError(
+          400,
+          `% hoa hồng phải từ 0 đến ${MAX_COMMISSION_PERCENT}`,
+        );
+      }
+      update.commission_percent = pct;
     }
 
     const { data, error } = await supabase

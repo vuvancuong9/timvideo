@@ -206,3 +206,11 @@ export const STATUS_COLORS: Record<VideoSubmissionStatus, BadgeColor> = {
   rejected: "red",
   archived: "gray",
 };
+
+/**
+ * % hoa hồng hợp lệ: 0..100. Cột commission_percent là numeric(6,2) nên
+ * >= 10.000 làm Postgres báo "numeric field overflow" (nhân viên chỉ thấy
+ * "Lỗi hệ thống"); 100..9.999 thì lưu được nhưng sai (vd 1115 thay vì 11.15)
+ * và thổi phồng hoa hồng dự kiến.
+ */
+export const MAX_COMMISSION_PERCENT = 100;

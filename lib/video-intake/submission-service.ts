@@ -16,6 +16,7 @@ import {
   nextSubId,
 } from "@/lib/video-intake/sub-id";
 import { ApiError } from "@/lib/http";
+import { MAX_COMMISSION_PERCENT } from "@/lib/video-intake/labels";
 import { writeAuditLog } from "@/lib/audit";
 import { appendSubmissionRow, updateSubmissionScores } from "@/lib/sheets";
 import {
@@ -52,8 +53,11 @@ export async function createSubmissionWithJob(
   if (!Number.isFinite(price) || price < 0) {
     throw new ApiError(400, "Giá sản phẩm không hợp lệ");
   }
-  if (!Number.isFinite(pct) || pct < 0) {
-    throw new ApiError(400, "% hoa hồng không hợp lệ");
+  if (!Number.isFinite(pct) || pct < 0 || pct > MAX_COMMISSION_PERCENT) {
+    throw new ApiError(
+      400,
+      `% hoa hồng phải từ 0 đến ${MAX_COMMISSION_PERCENT} (đang nhập ${input.commission_percent})`,
+    );
   }
 
   const rawVideoUrl = (input.original_video_url ?? "").trim();

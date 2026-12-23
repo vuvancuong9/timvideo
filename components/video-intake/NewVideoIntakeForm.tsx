@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { detectVideoSource } from "@/lib/video-intake/normalize-url";
-import { SOURCE_TYPE_LABELS } from "@/lib/video-intake/labels";
+import {
+  MAX_COMMISSION_PERCENT,
+  SOURCE_TYPE_LABELS,
+} from "@/lib/video-intake/labels";
 import { formatCurrency } from "@/lib/format";
 import {
   PreviewResultPanel,
@@ -580,6 +583,13 @@ export function NewVideoIntakeForm({
       setError("Vui lòng nhập % hoa hồng.");
       return;
     }
+    const pctNum = Number(percent);
+    if (pctNum < 0 || pctNum > MAX_COMMISSION_PERCENT) {
+      setError(
+        `% hoa hồng phải từ 0 đến ${MAX_COMMISSION_PERCENT} (đang nhập ${percent}). Ví dụ 11,5% thì nhập 11.5.`,
+      );
+      return;
+    }
     if (!categoryId) {
       setError("Vui lòng chọn danh mục sản phẩm.");
       return;
@@ -706,6 +716,7 @@ export function NewVideoIntakeForm({
             <input
               type="number"
               min="0"
+              max={MAX_COMMISSION_PERCENT}
               step="0.01"
               required
               value={percent}
