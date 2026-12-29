@@ -100,13 +100,20 @@ export async function POST() {
       action: "sheet.backfill_missing_rows",
       entityType: "google_sheet",
       entityId: "missing_submissions",
-      after: { appended: result.appended, scanned: total },
+      after: {
+        appended: result.appended,
+        scanned: total,
+        ...(result.warning ? { warning: result.warning } : {}),
+      },
     });
     return jsonOk({
       ok: true,
       appended: result.appended,
       scanned: total,
-      message: `Đã ghi bù ${result.appended} submission còn thiếu vào Sheet (quét ${total} dòng DB).`,
+      warning: result.warning ?? null,
+      message:
+        `Đã ghi bù ${result.appended} submission còn thiếu vào Sheet (quét ${total} dòng DB).` +
+        (result.warning ? ` Lưu ý: ${result.warning}.` : ""),
     });
   } catch (e) {
     return handleApiError(e);

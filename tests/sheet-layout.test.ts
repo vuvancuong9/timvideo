@@ -218,16 +218,23 @@ describe("ghi chú nhân viên", () => {
     expect(row[21]).toBe("Video quay lại");
     expect(row.slice(18, 21)).toEqual([null, null, null]);
   });
-  it("sheetNote: bỏ khoảng trắng, trống → null, quá dài thì cắt", () => {
-    expect(sheetNote("  hàng về muộn \n")).toBe("hàng về muộn");
+  it("sheetNote: bỏ khoảng trắng, trống → null, luôn giữ dạng chữ", () => {
+    expect(sheetNote("  hàng về muộn \n")).toBe("'hàng về muộn");
     expect(sheetNote("   ")).toBeNull();
     expect(sheetNote(null)).toBeNull();
-    const long = sheetNote("x".repeat(MAX_SHEET_NOTE_CHARS + 50));
-    expect(long).toHaveLength(MAX_SHEET_NOTE_CHARS + 1);
-    expect(long?.endsWith("…")).toBe(true);
   });
-  it("ghi chú bắt đầu bằng - hoặc = không bị hiểu thành công thức", () => {
-    expect(toUserEnteredValue("-giảm 50%")).toBe("'-giảm 50%");
-    expect(toUserEnteredValue("=1+1")).toBe("'=1+1");
+  it("ghi chú trông như số / ngày / % / công thức vẫn giữ nguyên chữ", () => {
+    for (const raw of ["0912345678", "1/2", "50%", "1,5", "TRUE", "'hàng lỗi", "=1+1", "-giảm 50%", "@shop"]) {
+      const cell = toUserEnteredValue(sheetNote(raw));
+      expect(cell).toBe(`'${raw}`);
+    }
+  });
+  it("quá dài thì cắt theo ký tự, không cắt đôi emoji", () => {
+    const long = sheetNote("x".repeat(MAX_SHEET_NOTE_CHARS + 50)) ?? "";
+    expect(long).toHaveLength(MAX_SHEET_NOTE_CHARS + 2);
+    expect(long.endsWith("…")).toBe(true);
+    const emoji = sheetNote("a".repeat(MAX_SHEET_NOTE_CHARS - 1) + "😀" + "đuôi") ?? "";
+    expect(emoji.endsWith("a😀…")).toBe(true);
+    expect(emoji.isWellFormed()).toBe(true);
   });
 });

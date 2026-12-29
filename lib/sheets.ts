@@ -331,13 +331,19 @@ export async function appendSubmissionRow(
 /** Append NHIỀU dòng submission 1 lần (ghi bù dòng còn thiếu). */
 export async function appendSubmissionRows(
   rows: SubmissionSheetRow[],
-): Promise<{ ok: boolean; appended?: number; error?: string }> {
+): Promise<{ ok: boolean; appended?: number; warning?: string; error?: string }> {
   try {
     if (rows.length === 0) return { ok: true, appended: 0 };
+    const warnings = new Set<string>();
     for (let i = 0; i < rows.length; i += BATCH_CHUNK) {
-      await appendRows(rows.slice(i, i + BATCH_CHUNK));
+      const { warning } = await appendRows(rows.slice(i, i + BATCH_CHUNK));
+      if (warning) warnings.add(warning);
     }
-    return { ok: true, appended: rows.length };
+    return {
+      ok: true,
+      appended: rows.length,
+      warning: warnings.size > 0 ? [...warnings].join("; ") : undefined,
+    };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
   }

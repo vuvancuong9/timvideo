@@ -170,11 +170,20 @@ export const OPTIONAL_APPEND_FIELD_KEYS: SheetFieldKey[] = ["staffNote"];
 /** Ô Google Sheets chứa tối đa 50.000 ký tự; ghi chú dài hơn mức này thì cắt. */
 export const MAX_SHEET_NOTE_CHARS = 5000;
 
-/** Ghi chú nhân viên → giá trị ô: bỏ khoảng trắng đầu/cuối, cắt độ dài; trống → null. */
+/**
+ * Ghi chú nhân viên → giá trị ô gửi kiểu USER_ENTERED. Trống → null.
+ * - Bỏ khoảng trắng đầu/cuối; cắt theo KÝ TỰ (Array.from) để không cắt đôi emoji.
+ * - Luôn thêm dấu ' ở đầu: Sheets giữ nguyên văn bản (không đổi "0912345678"
+ *   thành số mất số 0, "1/2" thành ngày, "50%" thành 0,5, không ăn dấu ' người
+ *   gõ). Dấu ' này không hiển thị trên ô, và cũng chặn luôn = + - @ (công thức).
+ */
 export function sheetNote(note: string | null | undefined): string | null {
   const s = String(note ?? "").trim();
   if (!s) return null;
-  return s.length > MAX_SHEET_NOTE_CHARS ? `${s.slice(0, MAX_SHEET_NOTE_CHARS)}…` : s;
+  const chars = Array.from(s);
+  const text =
+    chars.length > MAX_SHEET_NOTE_CHARS ? `${chars.slice(0, MAX_SHEET_NOTE_CHARS).join("")}…` : s;
+  return `'${text}`;
 }
 
 /** Trường app ghi khi có điểm AI. */
