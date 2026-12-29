@@ -20,6 +20,7 @@ import { getSetting } from "@/lib/secrets";
 import { extractDriveCreds } from "@/lib/drive";
 import {
   APPEND_FIELD_KEYS,
+  OPTIONAL_APPEND_FIELD_KEYS,
   SCORE_FIELD_KEYS,
   SHEET_HEADER,
   buildColumnMap,
@@ -32,6 +33,7 @@ import {
   missingHeaders,
   pickTab,
   quoteSheetTitle,
+  sheetNote,
   toUserEnteredValue,
   type CellValue,
   type ColumnMap,
@@ -220,10 +222,13 @@ export type SubmissionSheetRow = {
   videoUrl: string;
   fileUrl: string;
   status: string;
+  /** Ghi chú nhân viên nhập lúc gửi (cột "Ghi chú nhân viên", nếu sheet có). */
+  staffNote?: string | null;
 };
 
 function toFieldValues(r: SubmissionSheetRow): Partial<Record<SheetFieldKey, CellValue>> {
   // "Trạng thái" / "Điểm bán hàng" do người dùng tự điền → app không ghi.
+  const note = sheetNote(r.staffNote);
   return {
     subId: r.subId,
     productName: r.productName,
@@ -237,6 +242,8 @@ function toFieldValues(r: SubmissionSheetRow): Partial<Record<SheetFieldKey, Cel
     source: r.source,
     videoUrl: r.videoUrl,
     fileUrl: r.fileUrl,
+    // Chỉ đưa vào khi có ghi chú: dòng không ghi chú giữ nguyên độ rộng A..L.
+    ...(note ? { staffNote: note } : {}),
   };
 }
 
@@ -246,9 +253,12 @@ function toFieldValues(r: SubmissionSheetRow): Partial<Record<SheetFieldKey, Cel
  * request đồng thời ghi chung 1 dòng trống). values.append dò "bảng" liền
  * mạch từ A1 nên yêu cầu tiêu đề ở đúng dòng 1; ngày gửi dạng dd/mm/yyyy
  * (USER_ENTERED theo locale vi_VN của sheet).
- * Trả về vùng đã ghi (vd 'DATA'!A47690:L47690) để audit biết dòng nào.
+ * Trả về vùng đã ghi (vd 'DATA'!A47690:L47690) để audit biết dòng nào, kèm
+ * cảnh báo khi có dữ liệu cho cột phụ mà sheet thiếu cột đó (dòng vẫn được ghi).
  */
-async function appendRows(rows: SubmissionSheetRow[]): Promise<string | null> {
+async function appendRows(
+  rows: SubmissionSheetRow[],
+): Promise<{ range: string | null; warning?: string }> {
   const t = await resolveTarget();
   if (!t) throw new Error("Chưa cấu hình GOOGLE_SHEET_ID / credential");
   const header = await loadHeader(t, APPEND_FIELD_KEYS);
@@ -258,8 +268,17 @@ async function appendRows(rows: SubmissionSheetRow[]): Promise<string | null> {
       `Tab "${t.title}": dòng tiêu đề đang ở dòng ${header.row}, phải ở dòng 1 — KHÔNG ghi để tránh chèn sai chỗ. Xoá các dòng phía trên tiêu đề rồi bấm "Ghi bù dòng thiếu".`,
     );
   }
-  const values = rows.map((r) => buildRow(toFieldValues(r), header.map).map(toUserEnteredValue));
+  const fieldRows = rows.map(toFieldValues);
+  const values = fieldRows.map((f) => buildRow(f, header.map).map(toUserEnteredValue));
   const subIds = rows.map((r) => r.subId.trim());
+  const dropped = missingHeaders(
+    header.cells,
+    OPTIONAL_APPEND_FIELD_KEYS.filter((k) => fieldRows.some((f) => f[k] != null)),
+  );
+  const warning =
+    dropped.length > 0
+      ? `Sheet thiếu cột ${dropped.map((m) => `"${m}"`).join(", ")} nên phần này không được ghi`
+      : undefined;
 
   for (let attempt = 1; ; attempt++) {
     try {
@@ -270,7 +289,7 @@ async function appendRows(rows: SubmissionSheetRow[]): Promise<string | null> {
         insertDataOption: "INSERT_ROWS",
         requestBody: { values },
       });
-      return res.data.updates?.updatedRange ?? null;
+      return { range: res.data.updates?.updatedRange ?? null, warning };
     } catch (err) {
       if (!isTransient(err) || attempt >= APPEND_ATTEMPTS) throw err;
       await sleep(1000 * 3 ** (attempt - 1));
@@ -278,7 +297,7 @@ async function appendRows(rows: SubmissionSheetRow[]): Promise<string | null> {
       // trước khi gửi lại để không sinh dòng trùng.
       const present = new Set(await readColumn(t, header, 0));
       const found = subIds.filter((s) => present.has(s)).length;
-      if (found === subIds.length) return null;
+      if (found === subIds.length) return { range: null, warning };
       if (found > 0) throw new Error(`Ghi dở dang (${found}/${subIds.length} dòng đã lên) — kiểm tra lại sheet`);
     }
   }
@@ -300,10 +319,10 @@ function sleep(ms: number): Promise<void> {
 /** Append 1 dòng submission. Trả {ok, range?, error?} để caller ghi audit. */
 export async function appendSubmissionRow(
   row: SubmissionSheetRow,
-): Promise<{ ok: boolean; range?: string; error?: string }> {
+): Promise<{ ok: boolean; range?: string; warning?: string; error?: string }> {
   try {
-    const range = await appendRows([row]);
-    return { ok: true, range: range ?? undefined };
+    const { range, warning } = await appendRows([row]);
+    return { ok: true, range: range ?? undefined, warning };
   } catch (err) {
     return { ok: false, error: errMsg(err) };
   }

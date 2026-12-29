@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   APPEND_FIELD_KEYS,
   BVP_LABELS,
+  MAX_SHEET_NOTE_CHARS,
+  OPTIONAL_APPEND_FIELD_KEYS,
   SCORE_FIELD_KEYS,
   SHEET_HEADER,
   buildColumnMap,
@@ -16,6 +18,7 @@ import {
   normalizeHeader,
   pickTab,
   quoteSheetTitle,
+  sheetNote,
   toUserEnteredValue,
 } from "@/lib/sheet-layout";
 
@@ -71,8 +74,14 @@ describe("isHeaderRow / isBlankRow", () => {
   });
 });
 
-/** Dòng 1 tab DATA sau khi sửa: A..R của app, S/T/U của BVP. */
-const LIVE_HEADER = [...SHEET_HEADER, "Trạng thái Video", "Link driver video", "BVP_ROW_ID"];
+/** Dòng 1 tab DATA: A..R của app, S/T/U của BVP, V ghi chú nhân viên. */
+const LIVE_HEADER = [
+  ...SHEET_HEADER.slice(0, 18),
+  "Trạng thái Video",
+  "Link driver video",
+  "BVP_ROW_ID",
+  "Ghi chú nhân viên",
+];
 
 describe("missingHeaders", () => {
   it("sheet đủ cột (kể cả cột BVP) → không thiếu gì", () => {
@@ -187,5 +196,38 @@ describe("helpers", () => {
     expect(ddmmyyyyToSerial("01/01/1900")).toBe(2);
     expect(ddmmyyyyToSerial("06/10/2026")).toBe(46301);
     expect(ddmmyyyyToSerial("2026-10-06")).toBeNull();
+  });
+});
+
+describe("ghi chú nhân viên", () => {
+  it("map đúng cột V của tab DATA", () => {
+    expect(buildColumnMap(LIVE_HEADER).staffNote).toBe(21);
+  });
+  it("cột 'Ghi chú' trơn của người dùng không bị app ghi vào", () => {
+    expect(buildColumnMap(["Sub ID", "Ghi chú"]).staffNote).toBeUndefined();
+  });
+  it("thiếu cột ghi chú không chặn thêm dòng, nhưng được nhận ra để cảnh báo", () => {
+    const header = LIVE_HEADER.filter((h) => h !== "Ghi chú nhân viên");
+    expect(missingHeaders(header, APPEND_FIELD_KEYS)).toEqual([]);
+    expect(missingHeaders(header, OPTIONAL_APPEND_FIELD_KEYS)).toEqual(["Ghi chú nhân viên"]);
+    expect(missingHeaders(LIVE_HEADER, OPTIONAL_APPEND_FIELD_KEYS)).toEqual([]);
+  });
+  it("ghi chú đặt đúng cột, cột BVP ở giữa để trống", () => {
+    const row = buildRow({ subId: "2912abc001", staffNote: "Video quay lại" }, buildColumnMap(LIVE_HEADER));
+    expect(row).toHaveLength(22);
+    expect(row[21]).toBe("Video quay lại");
+    expect(row.slice(18, 21)).toEqual([null, null, null]);
+  });
+  it("sheetNote: bỏ khoảng trắng, trống → null, quá dài thì cắt", () => {
+    expect(sheetNote("  hàng về muộn \n")).toBe("hàng về muộn");
+    expect(sheetNote("   ")).toBeNull();
+    expect(sheetNote(null)).toBeNull();
+    const long = sheetNote("x".repeat(MAX_SHEET_NOTE_CHARS + 50));
+    expect(long).toHaveLength(MAX_SHEET_NOTE_CHARS + 1);
+    expect(long?.endsWith("…")).toBe(true);
+  });
+  it("ghi chú bắt đầu bằng - hoặc = không bị hiểu thành công thức", () => {
+    expect(toUserEnteredValue("-giảm 50%")).toBe("'-giảm 50%");
+    expect(toUserEnteredValue("=1+1")).toBe("'=1+1");
   });
 });

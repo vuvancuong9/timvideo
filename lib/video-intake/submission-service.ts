@@ -267,13 +267,19 @@ async function recordSubmissionSideEffects(p: {
       videoUrl: p.rawVideoUrl,
       fileUrl,
       status: "Chờ chấm",
+      staffNote: input.staff_note,
     });
     await writeAuditLog({
       actorId: userId,
       action: r.ok ? "sheet.append_ok" : "sheet.append_failed",
       entityType: "video_submission",
       entityId: p.submissionId,
-      after: { sub_id: subId, error: r.error ?? null, range: r.range ?? null },
+      after: {
+        sub_id: subId,
+        error: r.error ?? null,
+        range: r.range ?? null,
+        ...(r.warning ? { warning: r.warning } : {}),
+      },
     });
 
     // Nếu nhân viên đã chấm điểm thử trước khi gửi -> ghi LUÔN điểm + kết luận

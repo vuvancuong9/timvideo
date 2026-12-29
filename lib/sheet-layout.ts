@@ -24,7 +24,8 @@ export type SheetFieldKey =
   | "policy"
   | "copyright"
   | "finalScore"
-  | "verdict";
+  | "verdict"
+  | "staffNote";
 
 export type SheetField = {
   key: SheetFieldKey;
@@ -33,7 +34,10 @@ export type SheetField = {
   aliases?: string[];
 };
 
-/** Thứ tự chuẩn A..R khi tạo sheet MỚI. Sheet đang dùng thì theo tiêu đề thật. */
+/**
+ * Thứ tự chuẩn A..S khi tạo sheet MỚI. Sheet đang dùng thì theo tiêu đề thật
+ * (tab DATA: A..R của app, S/T/U của BVP, V "Ghi chú nhân viên").
+ */
 export const SHEET_FIELDS: SheetField[] = [
   { key: "subId", header: "Sub ID", aliases: ["SubID", "Sub_ID"] },
   { key: "productName", header: "Tên sản phẩm", aliases: ["Ten san pham"] },
@@ -53,6 +57,8 @@ export const SHEET_FIELDS: SheetField[] = [
   { key: "copyright", header: "An toàn bản quyền", aliases: ["An toan ban quyen"] },
   { key: "finalScore", header: "Điểm tổng", aliases: ["Diem tong"] },
   { key: "verdict", header: "Kết luận", aliases: ["Ket luan"] },
+  // Không nhận "Ghi chú" trơn: người dùng có thể có cột ghi chú riêng.
+  { key: "staffNote", header: "Ghi chú nhân viên", aliases: ["Ghi chu nhan vien"] },
 ];
 
 export const SHEET_HEADER: string[] = SHEET_FIELDS.map((f) => f.header);
@@ -154,6 +160,22 @@ export const APPEND_FIELD_KEYS: SheetFieldKey[] = [
   "videoUrl",
   "fileUrl",
 ];
+
+/**
+ * Trường app ghi khi thêm dòng NẾU sheet có cột đó; thiếu cột thì vẫn ghi các
+ * cột khác (không chặn cả dòng chỉ vì thiếu cột phụ).
+ */
+export const OPTIONAL_APPEND_FIELD_KEYS: SheetFieldKey[] = ["staffNote"];
+
+/** Ô Google Sheets chứa tối đa 50.000 ký tự; ghi chú dài hơn mức này thì cắt. */
+export const MAX_SHEET_NOTE_CHARS = 5000;
+
+/** Ghi chú nhân viên → giá trị ô: bỏ khoảng trắng đầu/cuối, cắt độ dài; trống → null. */
+export function sheetNote(note: string | null | undefined): string | null {
+  const s = String(note ?? "").trim();
+  if (!s) return null;
+  return s.length > MAX_SHEET_NOTE_CHARS ? `${s.slice(0, MAX_SHEET_NOTE_CHARS)}…` : s;
+}
 
 /** Trường app ghi khi có điểm AI. */
 export const SCORE_FIELD_KEYS: SheetFieldKey[] = ["policy", "copyright", "finalScore", "verdict"];
