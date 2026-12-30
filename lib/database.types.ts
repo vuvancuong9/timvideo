@@ -863,6 +863,7 @@ export type Database = {
           sub_id: string | null
           updated_at: string
           video_external_id: string | null
+          video_platform: Database["public"]["Enums"]["video_source_type"]
         }
         Insert: {
           admin_note?: string | null
@@ -898,6 +899,7 @@ export type Database = {
           sub_id?: string | null
           updated_at?: string
           video_external_id?: string | null
+          video_platform?: Database["public"]["Enums"]["video_source_type"]
         }
         Update: {
           admin_note?: string | null
@@ -933,6 +935,7 @@ export type Database = {
           sub_id?: string | null
           updated_at?: string
           video_external_id?: string | null
+          video_platform?: Database["public"]["Enums"]["video_source_type"]
         }
         Relationships: [
           {

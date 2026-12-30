@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   detectVideoSource,
+  detectVideoPlatform,
   resolveVideoPlatform,
   canonicalizeVideoUrl,
   videoExternalId,
@@ -200,5 +201,38 @@ describe("resolveVideoPlatform (cột Nguồn trên Sheet)", () => {
     expect(resolveVideoPlatform("hack", "drive_upload", fb)).toBe("facebook_url");
     expect(resolveVideoPlatform(123, "drive_upload", "  ")).toBe("drive_upload");
     expect(resolveVideoPlatform(null, null, null)).toBe("drive_upload");
+  });
+});
+
+describe("detectVideoPlatform (hiển thị, khớp SQL video_platform_of)", () => {
+  it("link đúng: giống detectVideoSource", () => {
+    expect(detectVideoPlatform("https://vt.tiktok.com/ZSabc/")).toBe("tiktok_url");
+    expect(detectVideoPlatform("https://fb.watch/abc/")).toBe("facebook_url");
+    expect(detectVideoPlatform("https://youtu.be/abc")).toBe("youtube_url");
+    expect(detectVideoPlatform("https://shopee.vn/product/1/2")).toBe("other_url");
+  });
+  it("link gõ lỗi tiền tố vẫn nhận ra TikTok / Facebook", () => {
+    expect(detectVideoSource("ttps://vt.tiktok.com/ZSpQSUwFn/")).toBe("other_url");
+    expect(detectVideoPlatform("ttps://vt.tiktok.com/ZSpQSUwFn/")).toBe("tiktok_url");
+    expect(detectVideoPlatform("vhttps://www.tiktok.com/@a/video/1")).toBe("tiktok_url");
+    expect(detectVideoPlatform("https://www.tikthttps:")).toBe("tiktok_url");
+    expect(detectVideoPlatform("xhttps://www.facebook.com/reel/1")).toBe("facebook_url");
+  });
+  it("link lạ: kết quả mà hàm SQL video_platform_of (076) bắt chước", () => {
+    const cases: Array<[string, string]> = [
+      ["\thttps://youtu.be/abc", "youtube_url"],
+      ["\t\n", "drive_upload"],
+      ["https://youtu.be\\abc", "youtube_url"],
+      ["//youtu.be/x", "youtube_url"],
+      ["https://tiktok.com\\@youtube.com/x", "tiktok_url"],
+      ["https://user:pw@www.youtube.com/watch?v=1", "youtube_url"],
+      ["http:youtu.be", "other_url"],
+      ["ftp://youtube.com/x", "other_url"],
+      ["\ufeffhttps://vt.tiktok.com/ZS/", "tiktok_url"],
+    ];
+    for (const [u, want] of cases) expect(resolveVideoPlatform(null, "drive_upload", u)).toBe(want);
+  });
+  it("resolveVideoPlatform dùng bản chịu lỗi khi suy từ link", () => {
+    expect(resolveVideoPlatform(null, "drive_upload", "fhttps://vt.tiktok.com/ZS/")).toBe("tiktok_url");
   });
 });

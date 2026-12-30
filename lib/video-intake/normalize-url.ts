@@ -101,6 +101,20 @@ export function detectVideoSource(url: string): VideoSourceType {
   return sourceFromHost(normalizeHost(u.hostname));
 }
 
+/**
+ * Nền tảng của link video để HIỂN THỊ: như detectVideoSource nhưng link gõ lỗi
+ * tiền tố ("ttps://vt.tiktok.com/…", "vhttps://www.tiktok.com/…") vẫn nhận là
+ * TikTok/Facebook. Không dùng cho chống trùng (canonicalize giữ detectVideoSource).
+ * Phải khớp hàm SQL public.video_platform_of() (migration 074, sửa ở 076).
+ */
+export function detectVideoPlatform(url: string): VideoSourceType {
+  const s = detectVideoSource(url);
+  if (s !== "other_url") return s;
+  if (/tiktok\.|tikt/i.test(url)) return "tiktok_url";
+  if (/facebook\.|fb\.watch/i.test(url)) return "facebook_url";
+  return s;
+}
+
 const VIDEO_SOURCE_TYPES: readonly string[] = [
   "tiktok_url",
   "facebook_url",
@@ -117,7 +131,7 @@ const VIDEO_SOURCE_TYPES: readonly string[] = [
  * chấm theo file. Nên thứ tự ưu tiên là:
  * 1. Nhân viên đã chọn ô "Nguồn video" (gửi kèm `video_platform`) → đúng lựa chọn đó.
  * 2. source_type là nền tảng thật (gửi theo chế độ chấm bằng link) → dùng luôn.
- * 3. Có link video gốc → nhận diện từ link.
+ * 3. Có link video gốc → nhận diện từ link (detectVideoPlatform).
  * 4. Không có gì → "drive_upload".
  */
 export function resolveVideoPlatform(
@@ -130,7 +144,7 @@ export function resolveVideoPlatform(
   }
   if (sourceType && sourceType !== "drive_upload") return sourceType;
   const url = (originalUrl ?? "").trim();
-  if (url) return detectVideoSource(url);
+  if (url) return detectVideoPlatform(url);
   return "drive_upload";
 }
 

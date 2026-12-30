@@ -47,7 +47,7 @@ export async function POST() {
       const { data, error } = await admin
         .from("video_submissions")
         .select(
-          "sub_id, product_name, created_at, shopee_product_url, product_price, commission_percent, source_type, original_video_url, drive_web_url, attachments, staff_note, creator:profiles!video_submissions_created_by_fkey(full_name,email), category:product_categories(name)",
+          "sub_id, product_name, created_at, shopee_product_url, product_price, commission_percent, source_type, video_platform, original_video_url, drive_web_url, attachments, staff_note, creator:profiles!video_submissions_created_by_fkey(full_name,email), category:product_categories(name)",
         )
         .order("created_at", { ascending: true })
         .range(from, from + pageSize - 1);
@@ -85,7 +85,8 @@ export async function POST() {
           category: category?.name ?? "",
           source:
             SOURCE_TYPE_LABELS[
-              resolveVideoPlatform(null, row.source_type, row.original_video_url)
+              row.video_platform ??
+                resolveVideoPlatform(null, row.source_type, row.original_video_url)
             ],
           videoUrl: row.original_video_url ?? "",
           fileUrl,

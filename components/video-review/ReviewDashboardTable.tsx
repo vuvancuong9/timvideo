@@ -63,7 +63,7 @@ export function ReviewDashboardTable({
                 {v.creator?.full_name || v.creator?.email || "—"}
               </td>
               <td className="px-3 py-2">
-                <Badge color="gray">{SOURCE_TYPE_LABELS[v.source_type]}</Badge>
+                <Badge color="gray">{SOURCE_TYPE_LABELS[v.video_platform]}</Badge>
               </td>
               <td className="px-3 py-2">
                 <Badge color={STATUS_COLORS[v.status]}>

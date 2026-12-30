@@ -87,7 +87,7 @@ export function SubmissionTable({
                 {formatCurrency(v.estimated_commission)}
               </Td>
               <Td>
-                <Badge color="gray">{SOURCE_TYPE_LABELS[v.source_type]}</Badge>
+                <Badge color="gray">{SOURCE_TYPE_LABELS[v.video_platform]}</Badge>
               </Td>
               <Td className="whitespace-nowrap text-gray-600">
                 {v.category?.name ?? "—"}

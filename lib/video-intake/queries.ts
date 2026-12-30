@@ -33,6 +33,7 @@ export type SubmissionWithRelations =
 
 export type SubmissionFilters = {
   status?: VideoSubmissionStatus | null;
+  /** Lọc theo NỀN TẢNG (cột video_platform), không phải source_type. */
   source_type?: VideoSourceType | null;
   created_by?: string | null;
   assigned?: "assigned" | "unassigned" | null;
@@ -55,7 +56,7 @@ const SELECT_WITH_RELATIONS = `
  */
 const SELECT_LIST = `
   id,created_at,product_name,shopee_product_url,product_price,
-  commission_percent,estimated_commission,source_type,status,short_link,
+  commission_percent,estimated_commission,source_type,video_platform,status,short_link,
   drive_web_url,
   creator:profiles!video_submissions_created_by_fkey(id,full_name,email),
   category:product_categories(id,name),
@@ -72,6 +73,7 @@ export type SubmissionListRow = Pick<
   | "commission_percent"
   | "estimated_commission"
   | "source_type"
+  | "video_platform"
   | "status"
   | "short_link"
   | "drive_web_url"
@@ -108,7 +110,9 @@ async function querySubmissions(
     .order("created_at", { ascending: false });
 
   if (f.status) query = query.eq("status", f.status);
-  if (f.source_type) query = query.eq("source_type", f.source_type);
+  // Ô lọc "Nguồn" trên web = nền tảng video. source_type = drive_upload chỉ là
+  // chế độ AI chấm theo file (92% video) nên lọc theo nó vô nghĩa.
+  if (f.source_type) query = query.eq("video_platform", f.source_type);
   if (f.created_by) query = query.eq("created_by", f.created_by);
   if (f.assigned === "unassigned") {
     query = query.is("assigned_affiliate_account_id", null);

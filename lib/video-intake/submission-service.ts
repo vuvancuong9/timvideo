@@ -99,6 +99,8 @@ export async function createSubmissionWithJob(
   const admin = createSupabaseAdminClient();
   const account = accountSlug(actor?.email, actor?.fullName);
   const dateCompact = vnDateDDMM();
+  // Nền tảng thật (ô "Nguồn video"); source_type có thể là drive_upload = chấm theo file.
+  const videoPlatform = resolveVideoPlatform(input.video_platform, input.source_type, rawVideoUrl);
 
   function buildInsert(
     subId: string,
@@ -112,6 +114,7 @@ export async function createSubmissionWithJob(
       commission_percent: pct,
       category_id: input.category_id || null,
       source_type: input.source_type,
+      video_platform: videoPlatform,
       original_video_url: rawVideoUrl || null,
       canonical_video_url: canonicalUrl,
       canonical_video_hash: canonicalHash,

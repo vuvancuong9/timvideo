@@ -62,7 +62,7 @@ export async function ReviewResult({
             {submission.product_name || "—"}
           </Info>
           <Info label="Nguồn">
-            {SOURCE_TYPE_LABELS[submission.source_type]}
+            {SOURCE_TYPE_LABELS[submission.video_platform]}
           </Info>
           <Info label="Nhân viên">
             {submission.creator?.full_name ||

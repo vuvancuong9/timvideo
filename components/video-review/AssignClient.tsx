@@ -160,7 +160,7 @@ export function AssignClient({
                 </td>
                 <td className="px-3 py-2">
                   <Badge color="gray">
-                    {SOURCE_TYPE_LABELS[v.source_type]}
+                    {SOURCE_TYPE_LABELS[v.video_platform]}
                   </Badge>
                 </td>
                 <td className="whitespace-nowrap px-3 py-2">

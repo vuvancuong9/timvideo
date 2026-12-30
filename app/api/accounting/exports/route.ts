@@ -109,7 +109,7 @@ export async function GET(req: NextRequest) {
           v.product_price,
           v.commission_percent,
           v.estimated_commission ?? "",
-          SOURCE_TYPE_LABELS[v.source_type],
+          SOURCE_TYPE_LABELS[v.video_platform],
           v.category?.name ?? "",
           v.affiliate?.code ?? "",
           SUBMISSION_STATUS_LABELS[v.status],

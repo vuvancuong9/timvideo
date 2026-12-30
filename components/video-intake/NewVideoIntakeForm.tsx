@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { detectVideoSource } from "@/lib/video-intake/normalize-url";
+import { detectVideoPlatform } from "@/lib/video-intake/normalize-url";
 import {
   MAX_COMMISSION_PERCENT,
   SOURCE_TYPE_LABELS,
@@ -254,7 +254,7 @@ export function NewVideoIntakeForm({
 
   useEffect(() => {
     if (sourceTouched) return;
-    if (videoUrl.trim()) setSourceType(detectVideoSource(videoUrl));
+    if (videoUrl.trim()) setSourceType(detectVideoPlatform(videoUrl));
   }, [videoUrl, sourceTouched]);
 
   const effectiveSource: VideoSourceType =
@@ -818,7 +818,7 @@ export function NewVideoIntakeForm({
               <span className="text-gray-500">
                 Nguồn nhận diện:{" "}
                 <span className="font-medium text-gray-700">
-                  {SOURCE_TYPE_LABELS[detectVideoSource(videoUrl)]}
+                  {SOURCE_TYPE_LABELS[detectVideoPlatform(videoUrl)]}
                 </span>
               </span>
             )}
