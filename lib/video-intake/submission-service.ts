@@ -16,6 +16,7 @@ import {
   nextSubId,
 } from "@/lib/video-intake/sub-id";
 import { ApiError } from "@/lib/http";
+import { resolveVideoPlatform } from "@/lib/video-intake/normalize-url";
 import { MAX_COMMISSION_PERCENT } from "@/lib/video-intake/labels";
 import { writeAuditLog } from "@/lib/audit";
 import { appendSubmissionRow, updateSubmissionScores } from "@/lib/sheets";
@@ -228,7 +229,12 @@ async function recordSubmissionSideEffects(p: {
     action: "submission.create",
     entityType: "video_submission",
     entityId: p.submissionId,
-    after: { sub_id: subId, source_type: input.source_type, status: "queued" },
+    after: {
+      sub_id: subId,
+      source_type: input.source_type,
+      video_platform: resolveVideoPlatform(input.video_platform, input.source_type, p.rawVideoUrl),
+      status: "queued",
+    },
   });
   await writeAuditLog({
     actorId: userId,
@@ -263,7 +269,10 @@ async function recordSubmissionSideEffects(p: {
       commissionPercent: pct,
       estimatedCommission: Math.round((price * pct) / 100) / 1, // = price*pct/100
       category: categoryName,
-      source: SOURCE_TYPE_LABELS[input.source_type] ?? input.source_type,
+      // Nền tảng thật (TikTok/Facebook…), không phải "Drive upload" của chế độ chấm theo file.
+      source: SOURCE_TYPE_LABELS[
+        resolveVideoPlatform(input.video_platform, input.source_type, p.rawVideoUrl)
+      ],
       videoUrl: p.rawVideoUrl,
       fileUrl,
       status: "Chờ chấm",

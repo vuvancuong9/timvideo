@@ -618,6 +618,9 @@ export function NewVideoIntakeForm({
           commission_percent: percent,
           category_id: categoryId || null,
           source_type: effectiveSource,
+          // Nền tảng thật (cột "Nguồn" trên Sheet): source_type ở chế độ chấm
+          // theo FILE luôn là drive_upload nên gửi riêng lựa chọn của ô này.
+          video_platform: sourceType,
           original_video_url: hasLink ? videoUrl : null,
           staff_note: note || null,
           drive: primary,

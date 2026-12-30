@@ -27,6 +27,11 @@ export type CreateSubmissionInput = {
   /** Sub ID dự kiến từ client (tên file dùng theo). Server vẫn tự cấp chính thức. */
   sub_id?: string | null;
   source_type: VideoSourceType;
+  /**
+   * Nền tảng nhân viên chọn ở ô "Nguồn video". Khác source_type: khi chấm theo
+   * FILE, source_type luôn là "drive_upload" (để worker chấm theo file).
+   */
+  video_platform?: VideoSourceType | null;
   original_video_url?: string | null;
   staff_note?: string | null;
   drive?: {

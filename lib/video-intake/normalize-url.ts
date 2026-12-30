@@ -101,6 +101,39 @@ export function detectVideoSource(url: string): VideoSourceType {
   return sourceFromHost(normalizeHost(u.hostname));
 }
 
+const VIDEO_SOURCE_TYPES: readonly string[] = [
+  "tiktok_url",
+  "facebook_url",
+  "youtube_url",
+  "drive_upload",
+  "other_url",
+];
+
+/**
+ * Nền tảng của video để hiển thị (cột "Nguồn" trên Google Sheet).
+ *
+ * source_type = "drive_upload" thường KHÔNG phải nền tảng: form tự đặt giá trị
+ * này khi chọn "Chấm điểm dựa trên: File video tải lên" (mặc định) để worker
+ * chấm theo file. Nên thứ tự ưu tiên là:
+ * 1. Nhân viên đã chọn ô "Nguồn video" (gửi kèm `video_platform`) → đúng lựa chọn đó.
+ * 2. source_type là nền tảng thật (gửi theo chế độ chấm bằng link) → dùng luôn.
+ * 3. Có link video gốc → nhận diện từ link.
+ * 4. Không có gì → "drive_upload".
+ */
+export function resolveVideoPlatform(
+  chosen: unknown,
+  sourceType: VideoSourceType | null | undefined,
+  originalUrl: string | null | undefined,
+): VideoSourceType {
+  if (typeof chosen === "string" && VIDEO_SOURCE_TYPES.includes(chosen)) {
+    return chosen as VideoSourceType;
+  }
+  if (sourceType && sourceType !== "drive_upload") return sourceType;
+  const url = (originalUrl ?? "").trim();
+  if (url) return detectVideoSource(url);
+  return "drive_upload";
+}
+
 /** Bỏ tracking params khỏi URL, trả về URL mới (không mutate input). */
 export function stripTrackingParams(url: URL): URL {
   const out = new URL(url.toString());

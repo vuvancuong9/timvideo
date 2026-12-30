@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   detectVideoSource,
+  resolveVideoPlatform,
   canonicalizeVideoUrl,
   videoExternalId,
   isDeadVideoUrl,
@@ -178,5 +179,26 @@ describe("isShortLink — link cần resolve ở server", () => {
     expect(isShortLink("https://www.tiktok.com/@u/video/123")).toBe(false);
     expect(isShortLink("https://www.facebook.com/reel/123")).toBe(false);
     expect(isShortLink("https://youtu.be/abc")).toBe(false);
+  });
+});
+
+describe("resolveVideoPlatform (cột Nguồn trên Sheet)", () => {
+  const tt = "https://www.tiktok.com/@shop/video/7450000000000000000";
+  const fb = "https://www.facebook.com/reel/123";
+  it("chấm theo FILE (drive_upload) → lấy đúng ô Nguồn video nhân viên chọn", () => {
+    expect(resolveVideoPlatform("tiktok_url", "drive_upload", tt)).toBe("tiktok_url");
+    expect(resolveVideoPlatform("other_url", "drive_upload", tt)).toBe("other_url");
+  });
+  it("client cũ không gửi lựa chọn → nhận diện từ link gốc", () => {
+    expect(resolveVideoPlatform(undefined, "drive_upload", tt)).toBe("tiktok_url");
+    expect(resolveVideoPlatform(null, "drive_upload", fb)).toBe("facebook_url");
+  });
+  it("chấm theo LINK → source_type đã là nền tảng", () => {
+    expect(resolveVideoPlatform(null, "facebook_url", tt)).toBe("facebook_url");
+  });
+  it("giá trị lạ / không có link → không đoán bừa", () => {
+    expect(resolveVideoPlatform("hack", "drive_upload", fb)).toBe("facebook_url");
+    expect(resolveVideoPlatform(123, "drive_upload", "  ")).toBe("drive_upload");
+    expect(resolveVideoPlatform(null, null, null)).toBe("drive_upload");
   });
 });

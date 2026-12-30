@@ -7,6 +7,7 @@ import {
   type SubmissionSheetRow,
 } from "@/lib/sheets";
 import { SOURCE_TYPE_LABELS } from "@/lib/video-intake/labels";
+import { resolveVideoPlatform } from "@/lib/video-intake/normalize-url";
 import { writeAuditLog } from "@/lib/audit";
 import { ApiError, handleApiError, jsonOk } from "@/lib/http";
 
@@ -82,7 +83,10 @@ export async function POST() {
           commissionPercent: pct,
           estimatedCommission: Math.round((price * pct) / 100),
           category: category?.name ?? "",
-          source: SOURCE_TYPE_LABELS[row.source_type] ?? row.source_type ?? "",
+          source:
+            SOURCE_TYPE_LABELS[
+              resolveVideoPlatform(null, row.source_type, row.original_video_url)
+            ],
           videoUrl: row.original_video_url ?? "",
           fileUrl,
           status: "Chờ chấm",
